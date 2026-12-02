@@ -24,6 +24,7 @@
     a { color: #075a78; text-underline-offset: .15em; }
     a:focus-visible { outline: 3px solid #075a78; outline-offset: 3px; }
     nav { display: flex; flex-wrap: wrap; gap: 1rem; }
+    #demo-record nav { margin-top: 1.25rem; }
     #signed-out p { margin-bottom: .75rem; }
     #sign-out { display: inline-block; padding-block: .5rem; }
   </style>
@@ -38,6 +39,23 @@
       <nav aria-label="Patient access">
         <a href="./launch.html">Sign in</a>
         <a href="./health.html">Health check</a>
+        <a href="./?demo=mila">View demo patient</a>
+      </nav>
+    </section>
+
+    <section id="demo-record" aria-labelledby="demo-heading" hidden>
+      <h2 id="demo-heading">Fictional demo patient</h2>
+      <dl class="identity">
+        <div><dt>Name</dt><dd>Ms. Mila Springs</dd></div>
+        <div><dt>Gender</dt><dd>Female</dd></div>
+        <div><dt>Birth date</dt><dd><time id="demo-birth" datetime="2026-02-08">February 8, 2026</time></dd></div>
+        <div><dt>Estimated due date</dt><dd><time id="demo-due" datetime="2026-05-01">May 1, 2026</time></dd></div>
+        <div><dt>Age since birth</dt><dd id="demo-age"></dd></div>
+        <div><dt>Corrected age (since due date)</dt><dd id="demo-corrected-age"></dd></div>
+        <div><dt>Born early by</dt><dd id="demo-born-early"></dd></div>
+      </dl>
+      <nav aria-label="Demo patient navigation">
+        <a href="./">Back to PreemieFeed</a>
       </nav>
     </section>
 
@@ -256,7 +274,44 @@
       }
     }
 
-    start();
+    // Read the demo dates from the page and show age, corrected age, and how early Mila was born.
+    // Use today's local calendar date so the age changes with the viewer's day.
+    function showDemo() {
+      const birth = new Date(document.getElementById("demo-birth").dateTime + "T00:00:00Z");
+      const due = new Date(document.getElementById("demo-due").dateTime + "T00:00:00Z");
+      const now = new Date();
+      const today = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+      const daysEarly = (due - birth) / millisecondsPerDay;
+
+      document.getElementById("demo-age").textContent = formatDemoAge(birth, today);
+      document.getElementById("demo-corrected-age").textContent = today < due
+        ? "Due date has not passed"
+        : formatDemoAge(due, today);
+      document.getElementById("demo-born-early").textContent =
+        Math.floor(daysEarly / 7) + " weeks, " + (daysEarly % 7) + " days";
+      document.getElementById("demo-record").hidden = false;
+      document.querySelector("h1").textContent = "Mila’s patient record";
+      pageStatus.textContent = "";
+    }
+
+    // Count complete calendar months from the given date and show the remaining days.
+    function formatDemoAge(from, today) {
+      if (today < from) return notRecorded;
+      let months = (today.getUTCFullYear() - from.getUTCFullYear()) * 12
+        + today.getUTCMonth() - from.getUTCMonth();
+      // Mila's birth date falls on the 8th and her due date on the 1st, both present in every month.
+      if (today.getUTCDate() < from.getUTCDate()) months--;
+      const anniversary = Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + months, from.getUTCDate());
+      const days = (today - anniversary) / millisecondsPerDay;
+      return months + (months === 1 ? " month, " : " months, ") + days + (days === 1 ? " day" : " days");
+    }
+
+    const millisecondsPerDay = 86400000;
+    if (!cameBackFromAuth && params.get("demo") === "mila") {
+      showDemo();
+    } else {
+      start();
+    }
   </script>
 </body>
 </html>
